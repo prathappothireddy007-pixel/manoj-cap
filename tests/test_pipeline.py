@@ -307,5 +307,60 @@ def test_streamlit_prediction_form_and_dark_mode():
     assert not at.exception
 
     # Verify Prediction History renders the newly saved record
+    at.sidebar.radio[0].set_value("🔮  Placement Prediction").run()
+    assert not at.exception
     at.sidebar.radio[0].set_value("🕒  Prediction History").run()
     assert not at.exception
+
+
+def test_vercel_fastapi_endpoints():
+    from fastapi.testclient import TestClient
+    from api.index import app
+
+    client = TestClient(app)
+
+    r_root = client.get("/")
+    assert r_root.status_code == 200
+    assert "Student Placement Prediction" in r_root.text
+
+    r_health = client.get("/api/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["status"] == "ok"
+
+    r_ov = client.get("/api/overview")
+    assert r_ov.status_code == 200
+    ov = r_ov.json()
+    assert len(ov["cohort_records"]) > 0
+    assert "metrics" in ov
+
+    r_pred = client.post(
+        "/api/predict",
+        json={
+            "student_id": "API101",
+            "student_name": "API Test Student",
+            "save_history": True,
+            "features": {
+                "cgpa": 8.6, "academic_marks": 84.0, "attendance": 90.0,
+                "active_backlogs": 0, "aptitude_score": 82.0,
+                "technical_skills": 8, "programming_skills": 8,
+                "communication_skills": 8, "problem_solving": 8,
+                "internships": 1, "certifications": 2, "projects": 3,
+            },
+        },
+    )
+    assert r_pred.status_code == 200
+    pred_data = r_pred.json()
+    assert pred_data["prediction"] == "Placed"
+    pid = pred_data["prediction_id"]
+    assert pid is not None
+
+    r_thresh = client.post("/api/threshold-eval", json={"threshold": 0.6})
+    assert r_thresh.status_code == 200
+    assert "confusion_matrix" in r_thresh.json()
+
+    r_audit = client.get("/api/dataset/audit")
+    assert r_audit.status_code == 200
+
+    # Clean up test prediction from history
+    r_del = client.delete(f"/api/history/{pid}")
+    assert r_del.status_code == 200

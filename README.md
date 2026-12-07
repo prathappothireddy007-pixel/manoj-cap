@@ -44,11 +44,21 @@ Student Data Input -> Data Validation -> Data Preprocessing -> Feature Selection
 ## Setup & Execution Instructions
 
 ### 1. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
+- **For Local Full Setup (Streamlit + Plotting + Tests + FastAPI):**
+  ```bash
+  pip install -r requirements-local.txt
+  ```
+- **For Vercel Serverless Deployment:** `requirements.txt` contains the slim FastAPI + Naive Bayes ML runtime dependencies automatically installed by Vercel.
 
-### 2. Run the CLI Pipeline (Optional — generates data, trains model, saves charts)
+### 2. Deploy to Vercel
+- **Via Vercel Dashboard (Recommended):** Import `https://github.com/prathappothireddy007-pixel/manoj-cap` on [vercel.com/new](https://vercel.com/new) and click **Deploy** (Vercel automatically detects `vercel.json`, `api/index.py`, and `public/index.html`).
+- **Via Vercel CLI:**
+  ```bash
+  npx vercel login
+  npx vercel --prod
+  ```
+
+### 3. Run the CLI Pipeline (Optional — generates data, trains model, saves charts)
 ```bash
 python main.py --demo-predict
 ```

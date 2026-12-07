@@ -1,11 +1,38 @@
 """Project configuration, paths, feature definitions, and validation schemas."""
 
+import os
+import shutil
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-MODELS_DIR = BASE_DIR / "models"
-OUTPUTS_DIR = BASE_DIR / "outputs"
+BUNDLED_DATA_DIR = BASE_DIR / "data"
+BUNDLED_MODELS_DIR = BASE_DIR / "models"
+BUNDLED_OUTPUTS_DIR = BASE_DIR / "outputs"
+
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+if IS_VERCEL:
+    _ROOT = Path("/tmp/manoj_cap")
+    DATA_DIR = _ROOT / "data"
+    MODELS_DIR = _ROOT / "models"
+    OUTPUTS_DIR = _ROOT / "outputs"
+    for _src_dir, _dst_dir in (
+        (BUNDLED_DATA_DIR, DATA_DIR),
+        (BUNDLED_MODELS_DIR, MODELS_DIR),
+        (BUNDLED_OUTPUTS_DIR, OUTPUTS_DIR),
+    ):
+        _dst_dir.mkdir(parents=True, exist_ok=True)
+        if _src_dir.exists():
+            for _item in _src_dir.iterdir():
+                if _item.is_file():
+                    _target = _dst_dir / _item.name
+                    if not _target.exists():
+                        shutil.copy2(_item, _target)
+else:
+    DATA_DIR = BUNDLED_DATA_DIR
+    MODELS_DIR = BUNDLED_MODELS_DIR
+    OUTPUTS_DIR = BUNDLED_OUTPUTS_DIR
+
 IMPORTS_DIR = DATA_DIR / "imports"
 
 RAW_CSV_PATH = DATA_DIR / "student_placement_raw.csv"

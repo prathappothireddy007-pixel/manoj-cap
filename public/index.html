@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Placement Prediction | Naive Bayes (UBA5312)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.09);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    body.dark {
+      --bg: #090d16;
+      --bg-sidebar: #0f172a;
+      --bg-card: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, var(--accent-soft), transparent 45%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 268px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 30;
+    }
+    .brand {
+      padding: 0.35rem 0.6rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.5rem;
+    }
+    .brand h2 { margin: 0; font-size: 1.12rem; font-weight: 800; }
+    .brand small { color: var(--muted); font-size: 0.78rem; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      width: 100%;
+      padding: 0.62rem 0.8rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.89rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .nav-btn:hover { background: var(--accent-soft); transform: translateX(3px); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, var(--accent-soft), transparent);
+      border-color: var(--accent);
+      border-left: 4px solid var(--accent);
+      font-weight: 700;
+    }
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .theme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-card);
+      margin-bottom: 0.5rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    /* Main */
+    .main {
+      flex: 1;
+      padding: 1.5rem 2rem 3rem;
+      max-width: 1420px;
+      width: 100%;
+      overflow-x: hidden;
+    }
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      padding: 0.7rem 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--accent-soft), var(--bg-card));
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.25s ease-out;
+    }
+    .hero h1 { margin: 0 0 0.3rem; font-size: 1.48rem; font-weight: 800; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.91rem; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+      color: var(--accent); margin-bottom: 0.35rem;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .grid { display: grid; gap: 0.9rem; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.25rem;
+    }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; line-height: 1.15; }
+    .kpi-sub { font-size: 0.77rem; color: var(--muted); margin-top: 0.25rem; }
+    .btn {
+      padding: 0.56rem 1rem; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text); font-family: inherit;
+      font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent); color: #ffffff; border-color: var(--accent);
+    }
+    .btn-danger { color: var(--red); border-color: rgba(220,38,38,0.35); }
+    .input, select {
+      width: 100%; padding: 0.5rem 0.7rem; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-family: inherit; font-size: 0.86rem;
+    }
+    .slider-row { margin-bottom: 0.65rem; }
+    .slider-head {
+      display: flex; justify-content: space-between; font-size: 0.81rem;
+      font-weight: 600; margin-bottom: 0.2rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .verdict {
+      border-radius: 14px; padding: 1.1rem 1.3rem; border: 1px solid var(--border);
+      margin-bottom: 0.85rem;
+    }
+    .verdict.placed { background: rgba(22, 163, 74, 0.14); border-left: 5px solid var(--green); }
+    .verdict.not-placed { background: rgba(220, 38, 38, 0.14); border-left: 5px solid var(--red); }
+    .notice {
+      padding: 0.78rem 1rem; border-radius: 10px; font-size: 0.84rem;
+      border: 1px solid var(--border); background: var(--accent-soft); margin-bottom: 0.9rem;
+    }
+    .warn-box {
+      padding: 0.78rem 1rem; border-radius: 10px; font-size: 0.84rem;
+      border: 1px solid rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.12);
+      margin-bottom: 0.9rem;
+    }
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .tab-btn {
+      padding: 0.48rem 0.9rem; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text); font-family: inherit;
+      font-size: 0.83rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td {
+      padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); text-align: left;
+    }
+    th { color: var(--muted); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; }
+    .table-wrap { overflow-x: auto; max-height: 390px; overflow-y: auto; }
+    .badge {
+      display: inline-block; padding: 0.14rem 0.55rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700;
+    }
+    .badge.high { background: rgba(220,38,38,0.16); color: #ef4444; }
+    .badge.medium { background: rgba(217,119,6,0.18); color: #f59e0b; }
+    .badge.low { background: rgba(22,163,74,0.16); color: #22c55e; }
+    .arch-item {
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 0.5rem; background: var(--bg-card);
+      font-size: 0.87rem;
+    }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      background: #0f172a; color: #f8fafc; padding: 0.7rem 1.1rem;
+      border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); font-size: 0.85rem;
+    }
+    @media (max-width: 980px) {
+      .grid-4, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: -280px; transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-bar { display: flex; }
+      .main { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h2>🎓 Placement AI</h2>
+      <small>UBA5312 • Naive Bayes Classifier</small>
+    </div>
+    <div class="theme-row">
+      <span>Dark Mode</span>
+      <input type="checkbox" id="darkToggle" />
+    </div>
+    <nav id="navMenu"></nav>
+    <div class="sidebar-foot">
+      <div id="modelBadge">Loading model...</div>
+      <div>Educational decision-support tool. Predictions are statistical estimates, not employment guarantees.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="mobile-bar">
+      <strong>🎓 Placement AI (UBA5312)</strong>
+      <button class="btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰ Menu</button>
+    </div>
+    <div id="pageRoot"><div class="card">Loading Student Placement Prediction Platform...</div></div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const NAV_ITEMS = [
+      { id: "overview", icon: "📊", label: "Overview" },
+      { id: "students", icon: "🗂️", label: "Student Data" },
+      { id: "predict", icon: "🔮", label: "Placement Prediction" },
+      { id: "dataset", icon: "📁", label: "Dataset Management" },
+      { id: "train", icon: "⚙️", label: "Model Training" },
+      { id: "performance", icon: "📈", label: "Performance Analysis" },
+      { id: "recommendations", icon: "🎯", label: "Skill Recommendations" },
+      { id: "history", icon: "🕒", label: "Prediction History" },
+      { id: "about", icon: "📘", label: "About Project" },
+    ];
+
+    const SAMPLE_PROFILES = {
+      strong: {
+        student_id: "192411251", student_name: "Sample Strong Profile",
+        cgpa: 8.75, academic_marks: 85, attendance: 91, active_backlogs: 0,
+        aptitude_score: 84, technical_skills: 8, programming_skills: 9,
+        communication_skills: 8, problem_solving: 8, internships: 2, certifications: 3, projects: 4,
+      },
+      average: {
+        student_id: "192411252", student_name: "Sample Borderline Profile",
+        cgpa: 7.1, academic_marks: 69, attendance: 78, active_backlogs: 0,
+        aptitude_score: 61, technical_skills: 6, programming_skills: 6,
+        communication_skills: 6, problem_solving: 6, internships: 1, certifications: 1, projects: 2,
+      },
+      weak: {
+        student_id: "192411253", student_name: "Sample At-Risk Profile",
+        cgpa: 5.6, academic_marks: 56, attendance: 64, active_backlogs: 2,
+        aptitude_score: 41, technical_skills: 4, programming_skills: 3,
+        communication_skills: 4, problem_solving: 4, internships: 0, certifications: 0, projects: 1,
+      },
+    };
+
+    const appState = {
+      page: "overview",
+      darkMode: false,
+      overview: null,
+      predInput: { ...SAMPLE_PROFILES.average },
+      simInput: { ...SAMPLE_PROFILES.average },
+      lastPredResult: null,
+      predictTab: "why",
+      checklistState: [false, false, false, false, false],
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function tpl() { return appState.darkMode ? "plotly_dark" : "plotly_white"; }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const ct = res.headers.get("content-type") || "";
+      const data = ct.includes("application/json") ? await res.json() : await res.text();
+      if (!res.ok) throw new Error(data.detail || "API request failed");
+      return data;
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("navMenu");
+      nav.innerHTML = NAV_ITEMS.map(
+        (n) => `<button class="nav-btn ${appState.page === n.id ? "active" : ""}" onclick="goPage('${n.id}')">
+          <span>${n.icon}</span><span>${n.label}</span>
+        </button>`
+      ).join("");
+    }
+
+    function goPage(id) {
+      appState.page = id;
+      document.getElementById("sidebar").classList.remove("open");
+      renderNav();
+      renderCurrentPage();
+    }
+
+    document.getElementById("darkToggle").addEventListener("change", (e) => {
+      appState.darkMode = e.target.checked;
+      document.body.classList.toggle("dark", appState.darkMode);
+      renderCurrentPage();
+    });
+
+    async function loadOverview() {
+      appState.overview = await api("/api/overview");
+      const m = appState.overview.metrics;
+      document.getElementById("modelBadge").innerHTML =
+        `<div><span class="live-dot" style="display:inline-block;margin-right:6px;"></span><b>${m.model_version}</b> Ready</div>
+         <div>Accuracy: <b>${(m.accuracy * 100).toFixed(2)}%</b> • AUC: <b>${m.roc_auc.toFixed(3)}</b></div>
+         <div>Source: ${appState.overview.dataset_source_label}</div>`;
+    }
+
+    function renderOverview() {
+      const ov = appState.overview;
+      const root = document.getElementById("pageRoot");
+      const recs = ov.cohort_records;
+
+      root.innerHTML = `
+        <div class="hero">
+          <div class="live-pill"><span class="live-dot"></span> LIVE ANALYTICS &amp; NAIVE BAYES ENGINE</div>
+          <h1>Overview Dashboard — Student Placement Analytics</h1>
+          <p>Filter cohorts interactively to explore placement rates, academic distributions, skill trends, and model results.</p>
+        </div>
+        <div class="notice">
+          <b>Active Dataset:</b> ${ov.dataset_source_label} (${recs.length} cleaned records).
+          ${ov.is_vercel ? "Running on Vercel Serverless Functions (updates persist in warm function /tmp storage)." : ""}
+        </div>
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="kpi-label">Interactive Cohort Filters</div>
+          <div class="grid grid-4">
+            <div class="slider-row">
+              <div class="slider-head"><span>Min CGPA</span><span id="ovCgpaVal">4.0</span></div>
+              <input type="range" id="ovMinCgpa" min="4.0" max="9.5" step="0.1" value="4.0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Max Backlogs</span><span id="ovBackVal">8</span></div>
+              <input type="range" id="ovMaxBack" min="0" max="8" step="1" value="8" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Min Internships</span><span id="ovIntVal">0</span></div>
+              <input type="range" id="ovMinInt" min="0" max="3" step="1" value="0" />
+            </div>
+            <div>
+              <div class="slider-head"><span>Status Filter</span></div>
+              <select id="ovStatus">
+                <option value="All">All</option>
+                <option value="Placed">Placed</option>
+                <option value="Not Placed">Not Placed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-4" id="ovKpis"></div>
+        <div class="grid grid-2" style="margin-top:1rem;">
+          <div class="card"><div id="chClass" style="height:330px;"></div></div>
+          <div class="card"><div id="chCgpa" style="height:330px;"></div></div>
+          <div class="card"><div id="chScatter" style="height:330px;"></div></div>
+          <div class="card"><div id="chSkills" style="height:330px;"></div></div>
+          <div class="card"><div id="chTrend" style="height:330px;"></div></div>
+          <div class="card"><div id="chFactors" style="height:330px;"></div></div>
+        </div>
+      `;
+
+      const updateOverviewCharts = () => {
+        const minC = parseFloat(document.getElementById("ovMinCgpa").value);
+        const maxB = parseInt(document.getElementById("ovMaxBack").value);
+        const minI = parseInt(document.getElementById("ovMinInt").value);
+        const stF = document.getElementById("ovStatus").value;
+        document.getElementById("ovCgpaVal").textContent = minC.toFixed(1);
+        document.getElementById("ovBackVal").textContent = maxB;
+        document.getElementById("ovIntVal").textContent = minI;
+
+        const filt = recs.filter((r) =>
+          r.cgpa >= minC &&
+          (r.active_backlogs ?? 0) <= maxB &&
+          (r.internships ?? 0) >= minI &&
+          (stF === "All" || r.placement_status === stF)
+        );
+        const placed = filt.filter((r) => r.placement_status === "Placed");
+        const notPlaced = filt.filter((r) => r.placement_status === "Not Placed");
+        const rate = filt.length ? ((placed.length / filt.length) * 100).toFixed(1) : "0.0";
+        const m = ov.metrics;
+
+        document.getElementById("ovKpis").innerHTML = `
+          <div class="card"><div class="kpi-label">Filtered Records</div><div class="kpi-value">${filt.length}</div><div class="kpi-sub">Of ${recs.length} total</div></div>
+          <div class="card"><div class="kpi-label">Placed Students</div><div class="kpi-value">${placed.length}</div><div class="kpi-sub">${rate}% placement rate</div></div>
+          <div class="card"><div class="kpi-label">Not Placed</div><div class="kpi-value">${notPlaced.length}</div><div class="kpi-sub">${(100 - parseFloat(rate)).toFixed(1)}% of cohort</div></div>
+          <div class="card"><div class="kpi-label">Model Accuracy</div><div class="kpi-value">${(m.accuracy * 100).toFixed(2)}%</div><div class="kpi-sub">AUC ${m.roc_auc.toFixed(3)} • ${ov.total_predictions} preds</div></div>
+        `;
+
+        const layoutBase = { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", margin: { t: 44, b: 36, l: 42, r: 16 } };
+        Plotly.newPlot("chClass", [{
+          type: "pie", hole: 0.55, labels: ["Placed", "Not Placed"],
+          values: [placed.length, notPlaced.length],
+          marker: { colors: ["#16a34a", "#dc2626"] }, textinfo: "label+percent+value"
+        }], { ...layoutBase, title: "Placement Class Distribution" }, { responsive: true });
+
+        Plotly.newPlot("chCgpa", [
+          { type: "histogram", x: placed.map(r => r.cgpa), name: "Placed", opacity: 0.7, marker: { color: "#16a34a" } },
+          { type: "histogram", x: notPlaced.map(r => r.cgpa), name: "Not Placed", opacity: 0.7, marker: { color: "#dc2626" } }
+        ], { ...layoutBase, barmode: "overlay", title: "CGPA Distribution by Outcome" }, { responsive: true });
+
+        const sPlaced = placed.slice(0, 200), sNot = notPlaced.slice(0, 200);
+        Plotly.newPlot("chScatter", [
+          { type: "scatter", mode: "markers", x: sPlaced.map(r => r.cgpa), y: sPlaced.map(r => r.aptitude_score), name: "Placed", marker: { color: "#16a34a", opacity: 0.75 } },
+          { type: "scatter", mode: "markers", x: sNot.map(r => r.cgpa), y: sNot.map(r => r.aptitude_score), name: "Not Placed", marker: { color: "#dc2626", opacity: 0.75 } }
+        ], { ...layoutBase, title: "CGPA vs. Aptitude Score", xaxis: { title: "CGPA" }, yaxis: { title: "Aptitude" } }, { responsive: true });
+
+        const skills = ["technical_skills", "programming_skills", "communication_skills", "problem_solving"];
+        const avg = (arr, k) => arr.length ? arr.reduce((a, b) => a + (b[k] || 0), 0) / arr.length : 0;
+        Plotly.newPlot("chSkills", [
+          { type: "bar", x: skills.map(k => ov.feature_metadata[k].label), y: skills.map(k => avg(placed, k)), name: "Placed", marker: { color: "#16a34a" } },
+          { type: "bar", x: skills.map(k => ov.feature_metadata[k].label), y: skills.map(k => avg(notPlaced, k)), name: "Not Placed", marker: { color: "#dc2626" } }
+        ], { ...layoutBase, barmode: "group", title: "Average Skill Scores", yaxis: { range: [0, 10.5] } }, { responsive: true });
+
+        const bands = [["<6.0",0,6],["6-7",6,7],["7-8",7,8],["8-9",8,9],["9-10",9,10.1]];
+        Plotly.newPlot("chTrend", [{
+          type: "scatter", mode: "lines+markers",
+          x: bands.map(b => b[0]),
+          y: bands.map(b => {
+            const sub = filt.filter(r => r.cgpa >= b[1] && r.cgpa < b[2]);
+            return sub.length ? (sub.filter(r => r.placement_status === "Placed").length / sub.length) * 100 : 0;
+          }),
+          line: { color: "#2563eb", width: 3 }, marker: { size: 9 }
+        }], { ...layoutBase, title: "Placement Rate Across CGPA Bands (%)", yaxis: { range: [0, 105] } }, { responsive: true });
+
+        const rank = [...ov.feature_ranking].sort((a, b) => a.anova_f_score - b.anova_f_score);
+        Plotly.newPlot("chFactors", [{
+          type: "bar", orientation: "h",
+          x: rank.map(r => r.anova_f_score), y: rank.map(r => r.label),
+          marker: { color: "#0ea5e9" }
+        }], { ...layoutBase, title: "Factors Associated with Placement (ANOVA F-Score)", margin: { t: 44, b: 36, l: 150, r: 20 } }, { responsive: true });
+      };
+
+      ["ovMinCgpa", "ovMaxBack", "ovMinInt", "ovStatus"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateOverviewCharts);
+      });
+      updateOverviewCharts();
+    }
+
+    async function renderPredict() {
+      const ov = appState.overview;
+      const root = document.getElementById("pageRoot");
+      const meta = ov.feature_metadata;
+      const selFeats = ov.selected_features;
+
+      let slidersHtml = "";
+      for (const [grp, feats] of Object.entries(ov.feature_groups)) {
+        const active = feats.filter(f => selFeats.includes(f));
+        if (!active.length) continue;
+        slidersHtml += `<div class="card" style="margin-bottom:0.8rem;"><div class="kpi-label">${grp}</div><div class="grid grid-2">`;
+        for (const f of active) {
+          const m = meta[f];
+          slidersHtml += `
+            <div class="slider-row">
+              <div class="slider-head"><span>${m.label}</span><span id="lbl_${f}">${appState.predInput[f]} ${m.unit}</span></div>
+              <input type="range" id="in_${f}" min="${m.min}" max="${m.max}" step="${m.step}" value="${appState.predInput[f]}" />
+            </div>`;
+        }
+        slidersHtml += `</div></div>`;
+      }
+
+      root.innerHTML = `
+        <div class="hero">
+          <div class="live-pill"><span class="live-dot"></span> REAL-TIME GAUSSIAN NAIVE BAYES INFERENCE</div>
+          <h1>Module 3 — Placement Prediction &amp; Simulator</h1>
+          <p>Drag any slider for instant Naive Bayes posterior recalculation, log-likelihood explanations, and What-If simulation.</p>
+        </div>
+        <div class="card" style="margin-bottom:1rem;display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
+          <button class="btn" onclick="applyPreset('strong')">Fill Strong Sample</button>
+          <button class="btn" onclick="applyPreset('average')">Fill Borderline Sample</button>
+          <button class="btn" onclick="applyPreset('weak')">Fill At-Risk Sample</button>
+          <button class="btn" onclick="applyPreset('average')">Reset Form</button>
+          <button class="btn btn-primary" style="margin-left:auto;" onclick="runPredict(true)">Predict &amp; Save to History</button>
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <div class="card" style="margin-bottom:0.8rem;">
+              <div class="grid grid-2">
+                <div><label class="kpi-label">Student ID (Optional)</label><input class="input" id="predSid" value="${appState.predInput.student_id || ""}" /></div>
+                <div><label class="kpi-label">Student Name (Optional)</label><input class="input" id="predSname" value="${appState.predInput.student_name || ""}" /></div>
+              </div>
+            </div>
+            ${slidersHtml}
+          </div>
+          <div>
+            <div id="verdictBox"></div>
+            <div class="card" style="margin-bottom:0.8rem;"><div id="predGauge" style="height:255px;"></div></div>
+            <div class="card"><div id="predRadar" style="height:330px;"></div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1rem;">
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchPredTab('why', this)">🔍 Why This Result?</button>
+            <button class="tab-btn" onclick="switchPredTab('math', this)">🧮 How This Prediction Was Calculated</button>
+            <button class="tab-btn" onclick="switchPredTab('sim', this)">🚀 Placement Improvement Simulator</button>
+            <button class="tab-btn" onclick="switchPredTab('tips', this)">🎯 Strengths &amp; Recommendations</button>
+          </div>
+          <div id="predTabBody"></div>
+        </div>
+      `;
+
+      for (const f of selFeats) {
+        document.getElementById(`in_${f}`).addEventListener("input", (e) => {
+          const v = parseFloat(e.target.value);
+          appState.predInput[f] = v;
+          appState.simInput[f] = v;
+          document.getElementById(`lbl_${f}`).textContent = `${v} ${meta[f].unit}`;
+          runPredict(false);
+        });
+      }
+      await runPredict(false);
+    }
+
+    function applyPreset(key) {
+      appState.predInput = { ...SAMPLE_PROFILES[key] };
+      appState.simInput = { ...SAMPLE_PROFILES[key] };
+      renderPredict();
+    }
+
+    function switchPredTab(tab, btn) {
+      appState.predictTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderPredTabBody();
+    }
+
+    async function runPredict(saveHistory) {
+      const sid = document.getElementById("predSid")?.value || "";
+      const sname = document.getElementById("predSname")?.value || "";
+      appState.predInput.student_id = sid;
+      appState.predInput.student_name = sname;
+      const features = {};
+      for (const f of appState.overview.all_features) features[f] = Number(appState.predInput[f] ?? 0);
+
+      const res = await api("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: sid, student_name: sname, save_history: saveHistory, features }),
+      });
+      appState.lastPredResult = res;
+      if (saveHistory) {
+        showToast(`Saved ${res.prediction_id} to Prediction History!`);
+        loadOverview();
+      }
+
+      const cls = res.prediction === "Placed" ? "placed" : "not-placed";
+      document.getElementById("verdictBox").innerHTML = `
+        <div class="verdict ${cls}">
+          <h2 style="margin:0 0 0.25rem;">${res.display_prediction}</h2>
+          <div>Placed: <b>${(res.placed_probability * 100).toFixed(2)}%</b> | Not Placed: <b>${(res.not_placed_probability * 100).toFixed(2)}%</b></div>
+          <small style="color:var(--muted);display:block;margin-top:0.3rem;">${res.statistical_disclaimer}</small>
+        </div>
+      `;
+
+      const pct = +(res.placed_probability * 100).toFixed(2);
+      Plotly.newPlot("predGauge", [{
+        type: "indicator", mode: "gauge+number", value: pct,
+        number: { suffix: "%" }, title: { text: "Real-Time Placed Probability" },
+        gauge: {
+          axis: { range: [0, 100] },
+          bar: { color: pct >= 50 ? "#16a34a" : "#dc2626" },
+          steps: [
+            { range: [0, 40], color: "rgba(220,38,38,0.16)" },
+            { range: [40, 60], color: "rgba(217,119,6,0.16)" },
+            { range: [60, 100], color: "rgba(22,163,74,0.16)" },
+          ],
+          threshold: { line: { color: "#38bdf8", width: 3 }, value: 50 }
+        }
+      }], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", margin: { t: 45, b: 12, l: 24, r: 24 } }, { responsive: true });
+
+      const gmap = Object.fromEntries(appState.overview.gaussian_params.map(g => [g.feature, g]));
+      const rFeats = ["cgpa","academic_marks","attendance","aptitude_score","technical_skills","programming_skills","communication_skills","problem_solving"].filter(f => gmap[f]);
+      const meta = appState.overview.feature_metadata;
+      const rLabels = rFeats.map(f => meta[f].label);
+      const stuVals = rFeats.map(f => +(features[f] / meta[f].max * 100).toFixed(1));
+      const plcVals = rFeats.map(f => +(gmap[f].placed_mean / meta[f].max * 100).toFixed(1));
+      Plotly.newPlot("predRadar", [
+        { type: "scatterpolar", r: [...stuVals, stuVals[0]], theta: [...rLabels, rLabels[0]], fill: "toself", name: "Current Student", line: { color: "#2563eb" } },
+        { type: "scatterpolar", r: [...plcVals, plcVals[0]], theta: [...rLabels, rLabels[0]], name: "Placed Cohort Avg", line: { color: "#16a34a", dash: "dot" } },
+      ], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", polar: { radialaxis: { range: [0, 100] } }, title: "Profile vs. Placed Benchmark (%)", margin: { t: 48, b: 24, l: 40, r: 40 } }, { responsive: true });
+
+      renderPredTabBody();
+    }
+
+    function renderPredTabBody() {
+      const res = appState.lastPredResult;
+      if (!res) return;
+      const body = document.getElementById("predTabBody");
+
+      if (appState.predictTab === "why") {
+        body.innerHTML = `<div id="chWhy" style="height:360px;"></div>
+          <div class="grid grid-2" style="margin-top:0.8rem;">
+            <div><h4>Supporting Predicted Class</h4>${res.supporting_predicted.slice(0,5).map(i => `<div>• <b>${i.label}</b> (${i.value}): Placed avg ${i.placed_mean} vs Not Placed ${i.not_placed_mean} (<code>${i.log_likelihood_contribution >= 0 ? "+" : ""}${i.log_likelihood_contribution}</code>)</div>`).join("")}</div>
+            <div><h4>Supporting Opposite Class</h4>${res.supporting_opposite.length ? res.supporting_opposite.slice(0,5).map(i => `<div>• <b>${i.label}</b> (${i.value}): Placed avg ${i.placed_mean} vs Not Placed ${i.not_placed_mean} (<code>${i.log_likelihood_contribution >= 0 ? "+" : ""}${i.log_likelihood_contribution}</code>)</div>`).join("") : "<div>All active features align with the predicted outcome.</div>"}</div>
+          </div>`;
+        const bd = [...res.bayes_math.feature_breakdown].sort((a,b) => a.log_likelihood_contribution - b.log_likelihood_contribution);
+        Plotly.newPlot("chWhy", [{
+          type: "bar", orientation: "h",
+          x: bd.map(r => r.log_likelihood_contribution), y: bd.map(r => r.label),
+          marker: { color: bd.map(r => r.log_likelihood_contribution >= 0 ? "#16a34a" : "#dc2626") }
+        }], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", title: "Log-Likelihood Contribution [log P(x|Placed) - log P(x|Not Placed)]", margin: { t: 44, b: 36, l: 155, r: 20 } }, { responsive: true });
+      }
+      else if (appState.predictTab === "math") {
+        const bm = res.bayes_math;
+        body.innerHTML = `
+          <div class="notice"><b>Bayes' Theorem (Log-Space):</b> log P(C|x) = log P(C) + Σ log P(x<sub>j</sub>|C) − log P(x)</div>
+          <div class="grid grid-3" style="margin-bottom:0.8rem;">
+            <div class="card"><div class="kpi-label">log P(Placed, x)</div><div class="kpi-value">${bm.joint_log_placed.toFixed(3)}</div></div>
+            <div class="card"><div class="kpi-label">log P(Not Placed, x)</div><div class="kpi-value">${bm.joint_log_not_placed.toFixed(3)}</div></div>
+            <div class="card"><div class="kpi-label">Log-Sum-Exp log P(x)</div><div class="kpi-value">${bm.log_evidence.toFixed(3)}</div></div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Feature</th><th>Input</th><th>Placed μ</th><th>Not Placed μ</th><th>log P(x|Placed)</th><th>log P(x|Not)</th><th>Δ Log-Like</th><th>Supports</th></tr></thead>
+            <tbody>${bm.feature_breakdown.map(r => `<tr>
+              <td>${r.label}</td><td>${r.student_value}</td><td>${r.placed_mean}</td><td>${r.not_placed_mean}</td>
+              <td>${r.log_p_x_given_placed}</td><td>${r.log_p_x_given_not_placed}</td><td>${r.log_likelihood_contribution}</td><td>${r.supports}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>`;
+      }
+      else if (appState.predictTab === "sim") {
+        const simFeats = ["cgpa","aptitude_score","technical_skills","communication_skills","internships","certifications"].filter(f => appState.overview.selected_features.includes(f));
+        const meta = appState.overview.feature_metadata;
+        body.innerHTML = `
+          <div class="warn-box">Hypothetical Simulation Notice: Adjust sliders to test sensitivity on the trained Naive Bayes model. This does not guarantee future placement.</div>
+          <div class="grid grid-3">${simFeats.map(f => `
+            <div class="slider-row">
+              <div class="slider-head"><span>Sim ${meta[f].label}</span><span id="simLbl_${f}">${appState.simInput[f]}</span></div>
+              <input type="range" id="simIn_${f}" min="${meta[f].min}" max="${meta[f].max}" step="${meta[f].step}" value="${appState.simInput[f]}" />
+            </div>`).join("")}
+          </div>
+          <div class="grid grid-2" style="margin-top:0.8rem;align-items:center;">
+            <div><div id="simGauge" style="height:250px;"></div></div>
+            <div id="simCards"></div>
+          </div>`;
+
+        const updateSim = async () => {
+          const features = {};
+          for (const f of appState.overview.all_features) features[f] = Number(appState.simInput[f] ?? appState.predInput[f] ?? 0);
+          const simRes = await api("/api/predict", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ save_history: false, features }),
+          });
+          const delta = ((simRes.placed_probability - res.placed_probability) * 100).toFixed(2);
+          Plotly.newPlot("simGauge", [{
+            type: "indicator", mode: "gauge+number+delta",
+            value: +(simRes.placed_probability * 100).toFixed(2),
+            delta: { reference: +(res.placed_probability * 100).toFixed(2), suffix: "%" },
+            number: { suffix: "%" }, title: { text: "Simulated Placed Probability" },
+            gauge: { axis: { range: [0, 100] }, bar: { color: simRes.placed_probability >= 0.5 ? "#16a34a" : "#dc2626" } }
+          }], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", margin: { t: 45, b: 12, l: 24, r: 24 } }, { responsive: true });
+
+          document.getElementById("simCards").innerHTML = `
+            <div class="card" style="margin-bottom:0.7rem;"><div class="kpi-label">Original Outcome</div><div class="kpi-value">${res.display_prediction}</div><div class="kpi-sub">${(res.placed_probability * 100).toFixed(2)}% Placed</div></div>
+            <div class="card"><div class="kpi-label">Simulated Outcome</div><div class="kpi-value">${simRes.display_prediction}</div><div class="kpi-sub">${(simRes.placed_probability * 100).toFixed(2)}% Placed (${delta >= 0 ? "+" : ""}${delta}%)</div></div>
+          `;
+        };
+
+        for (const f of simFeats) {
+          document.getElementById(`simIn_${f}`).addEventListener("input", (e) => {
+            appState.simInput[f] = parseFloat(e.target.value);
+            document.getElementById(`simLbl_${f}`).textContent = e.target.value;
+            updateSim();
+          });
+        }
+        updateSim();
+      }
+      else {
+        body.innerHTML = `
+          <div class="grid grid-2">
+            <div><h4>Identified Strengths</h4>${res.strengths.map(s => `<div>✅ ${s}</div>`).join("") || "<div>No features exceed placed cohort averages yet.</div>"}</div>
+            <div><h4>Priority Recommendations</h4>${res.recommendations.map(r => `
+              <div class="card" style="margin-bottom:0.5rem;">
+                <span class="badge ${r.priority.toLowerCase()}">${r.priority}</span> <b>${r.area}</b>
+                <div style="font-size:0.82rem;color:var(--muted);margin-top:0.25rem;">${r.action}</div>
+              </div>`).join("")}
+            </div>
+          </div>`;
+      }
+    }
+
+    async function renderStudents() {
+      const root = document.getElementById("pageRoot");
+      root.innerHTML = `
+        <div class="hero"><h1>Module 1 — Student Data Collection &amp; Management</h1><p>Create, search, filter, and delete persistent student records (identifiers are excluded from ML prediction features).</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Add / Update Student Record</h3>
+            <div class="grid grid-2">
+              <div><label class="kpi-label">Student ID *</label><input class="input" id="stId" placeholder="192411300" /></div>
+              <div><label class="kpi-label">Student Name</label><input class="input" id="stName" placeholder="Student Name" /></div>
+              <div><label class="kpi-label">CGPA (0-10)</label><input class="input" type="number" step="0.1" id="stCgpa" value="7.8" /></div>
+              <div><label class="kpi-label">Academic Marks (%)</label><input class="input" type="number" id="stMarks" value="76" /></div>
+              <div><label class="kpi-label">Attendance (%)</label><input class="input" type="number" id="stAtt" value="84" /></div>
+              <div><label class="kpi-label">Active Backlogs</label><input class="input" type="number" id="stBack" value="0" /></div>
+              <div><label class="kpi-label">Aptitude (0-100)</label><input class="input" type="number" id="stApt" value="72" /></div>
+              <div><label class="kpi-label">Technical (1-10)</label><input class="input" type="number" id="stTech" value="7" /></div>
+              <div><label class="kpi-label">Programming (1-10)</label><input class="input" type="number" id="stProg" value="7" /></div>
+              <div><label class="kpi-label">Communication (1-10)</label><input class="input" type="number" id="stComm" value="7" /></div>
+              <div><label class="kpi-label">Problem Solving (1-10)</label><input class="input" type="number" id="stPs" value="7" /></div>
+              <div><label class="kpi-label">Internships</label><input class="input" type="number" id="stInt" value="1" /></div>
+              <div><label class="kpi-label">Certifications</label><input class="input" type="number" id="stCert" value="2" /></div>
+              <div><label class="kpi-label">Projects</label><input class="input" type="number" id="stProj" value="2" /></div>
+              <div><label class="kpi-label">Status</label><select id="stStatus"><option>Placed</option><option>Not Placed</option></select></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:0.8rem;width:100%;" onclick="saveStudent()">Save Student Record</button>
+          </div>
+          <div class="card">
+            <h3>Student Records</h3>
+            <div class="grid grid-2" style="margin-bottom:0.6rem;">
+              <input class="input" id="stSearch" placeholder="Search ID or Name..." oninput="loadStudents()" />
+              <select id="stFilter" onchange="loadStudents()"><option>All</option><option>Placed</option><option>Not Placed</option></select>
+            </div>
+            <div class="table-wrap" id="stTable">Loading...</div>
+          </div>
+        </div>
+      `;
+      loadStudents();
+    }
+
+    async function loadStudents() {
+      const q = encodeURIComponent(document.getElementById("stSearch")?.value || "");
+      const st = encodeURIComponent(document.getElementById("stFilter")?.value || "All");
+      const res = await api(`/api/students?search=${q}&status=${st}`);
+      document.getElementById("stTable").innerHTML = `<table>
+        <thead><tr><th>ID</th><th>Name</th><th>CGPA</th><th>Apt</th><th>Tech</th><th>Status</th><th></th></tr></thead>
+        <tbody>${res.records.map(r => `<tr>
+          <td>${r.student_id}</td><td>${r.student_name || ""}</td><td>${r.cgpa}</td><td>${r.aptitude_score}</td><td>${r.technical_skills}</td><td>${r.placement_status}</td>
+          <td><button class="btn btn-danger" style="padding:0.2rem 0.5rem;" onclick="delStudent('${r.student_id}')">Delete</button></td>
+        </tr>`).join("")}</tbody></table>`;
+    }
+
+    async function saveStudent() {
+      try {
+        const res = await api("/api/students", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_id: document.getElementById("stId").value,
+            student_name: document.getElementById("stName").value,
+            cgpa: +document.getElementById("stCgpa").value,
+            academic_marks: +document.getElementById("stMarks").value,
+            attendance: +document.getElementById("stAtt").value,
+            active_backlogs: +document.getElementById("stBack").value,
+            aptitude_score: +document.getElementById("stApt").value,
+            technical_skills: +document.getElementById("stTech").value,
+            programming_skills: +document.getElementById("stProg").value,
+            communication_skills: +document.getElementById("stComm").value,
+            problem_solving: +document.getElementById("stPs").value,
+            internships: +document.getElementById("stInt").value,
+            certifications: +document.getElementById("stCert").value,
+            projects: +document.getElementById("stProj").value,
+            placement_status: document.getElementById("stStatus").value,
+          }),
+        });
+        showToast(res.message);
+        loadStudents();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function delStudent(id) {
+      await api(`/api/students/${encodeURIComponent(id)}`, { method: "DELETE" });
+      showToast(`Deleted ${id}`);
+      loadStudents();
+    }
+
+    async function renderDataset() {
+      const root = document.getElementById("pageRoot");
+      const audit = await api("/api/dataset/audit");
+      const s = audit.summary;
+
+      root.innerHTML = `
+        <div class="hero"><h1>Dataset Management &amp; Validation</h1><p>Inspect data quality, upload validated CSV datasets, download templates, or regenerate the synthetic demonstration dataset.</p></div>
+        <div class="notice"><b>Active Dataset:</b> ${audit.dataset_name} (${audit.dataset_source_label})</div>
+        <div class="grid grid-4" style="margin-bottom:1rem;">
+          <div class="card"><div class="kpi-label">Raw Records</div><div class="kpi-value">${s.total_rows}</div></div>
+          <div class="card"><div class="kpi-label">Missing Values</div><div class="kpi-value">${s.total_missing}</div></div>
+          <div class="card"><div class="kpi-label">Duplicates</div><div class="kpi-value">${s.duplicate_rows}</div></div>
+          <div class="card"><div class="kpi-label">Out-of-Range</div><div class="kpi-value">${s.total_out_of_range}</div></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Upload Custom CSV Dataset</h3>
+            <input type="file" id="dsFile" accept=".csv" class="input" style="margin-bottom:0.6rem;" />
+            <button class="btn btn-primary" onclick="uploadDataset()">Validate &amp; Activate CSV</button>
+            <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;" />
+            <h3>Demonstration Dataset Generator</h3>
+            <div class="warn-box">Creates reproducible synthetic records for academic testing (not real historical data).</div>
+            <div class="grid grid-2" style="margin-bottom:0.6rem;">
+              <div><label class="kpi-label">Records</label><input class="input" type="number" id="genN" value="1000" /></div>
+              <div><label class="kpi-label">Seed</label><input class="input" type="number" id="genSeed" value="42" /></div>
+            </div>
+            <button class="btn" onclick="regenDemo()">Regenerate Demo Dataset</button>
+          </div>
+          <div class="card">
+            <h3>Export Templates &amp; Cleaned Data</h3>
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+              <button class="btn" id="dlTmpl">Download Sample CSV Template</button>
+              <button class="btn" id="dlClean">Export Cleaned CSV</button>
+            </div>
+            <div id="chQuality" style="height:260px;"></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("dlTmpl").onclick = () => downloadText("student_placement_template.csv", audit.template_csv);
+      document.getElementById("dlClean").onclick = () => downloadText("student_placement_cleaned.csv", audit.cleaned_csv);
+
+      Plotly.newPlot("chQuality", [{
+        type: "bar",
+        x: ["Raw Rows", "Missing", "Out-of-Range", "Duplicates"],
+        y: [s.total_rows, s.total_missing, s.total_out_of_range, s.duplicate_rows],
+        marker: { color: ["#2563eb", "#f59e0b", "#dc2626", "#7c3aed"] }
+      }], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", title: "Dataset Quality Audit", margin: { t: 42, b: 30, l: 36, r: 16 } }, { responsive: true });
+    }
+
+    async function uploadDataset() {
+      const f = document.getElementById("dsFile").files[0];
+      if (!f) return showToast("Select a CSV file first.");
+      const fd = new FormData(); fd.append("file", f);
+      try {
+        const res = await api("/api/dataset/upload", { method: "POST", body: fd });
+        showToast(res.message);
+        await loadOverview();
+        renderDataset();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function regenDemo() {
+      const res = await api("/api/dataset/regenerate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ n_samples: +document.getElementById("genN").value, seed: +document.getElementById("genSeed").value }),
+      });
+      showToast(res.message);
+      await loadOverview();
+      renderDataset();
+    }
+
+    function renderTrain() {
+      const ov = appState.overview;
+      const root = document.getElementById("pageRoot");
+      root.innerHTML = `
+        <div class="hero"><h1>Module 2 — Data Preprocessing &amp; Naive Bayes Training</h1><p>Configure stratified split and feature selection, run genuine Gaussian Naive Bayes training, and explore learned Gaussian bell curves.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Training Configuration</h3>
+            <div style="margin-bottom:0.7rem;"><label class="kpi-label">Data Source</label>
+              <select id="trSrc"><option value="active_csv">Active Dataset (CSV)</option><option value="student_db">Student Records DB (SQLite)</option></select>
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Test Split Size</span><span id="trSplitLbl">20%</span></div>
+              <input type="range" id="trSplit" min="15" max="40" step="5" value="20" oninput="document.getElementById('trSplitLbl').textContent=this.value+'%'" />
+            </div>
+            <div style="margin-bottom:0.8rem;"><label class="kpi-label">Feature Selection Mode</label>
+              <select id="trMode"><option value="auto">Auto (ANOVA p &lt; 0.05)</option><option value="all">All Features</option><option value="top_k">Top 8 Features</option></select>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="runTrain()">Train / Retrain Gaussian Naive Bayes</button>
+            <div id="trResult" style="margin-top:0.8rem;"></div>
+          </div>
+          <div class="card">
+            <h3>Interactive Gaussian Bell Curve Explorer</h3>
+            <select id="curveFeat" style="margin-bottom:0.6rem;">
+              ${ov.selected_features.map(f => `<option value="${f}">${ov.feature_metadata[f].label}</option>`).join("")}
+            </select>
+            <div id="chGaussian" style="height:310px;"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1rem;">
+          <h3>Learned Class-Specific Means &amp; Variances (Priors: Placed=${ov.priors.Placed.toFixed(4)}, Not Placed=${ov.priors["Not Placed"].toFixed(4)})</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Feature</th><th>Placed μ</th><th>Placed σ</th><th>Not Placed μ</th><th>Not Placed σ</th></tr></thead>
+            <tbody>${ov.gaussian_params.map(g => `<tr><td>${g.label}</td><td>${g.placed_mean.toFixed(3)}</td><td>${g.placed_std.toFixed(3)}</td><td>${g.not_placed_mean.toFixed(3)}</td><td>${g.not_placed_std.toFixed(3)}</td></tr>`).join("")}</tbody>
+          </table></div>
+        </div>
+      `;
+
+      const drawGaussian = () => {
+        const f = document.getElementById("curveFeat").value;
+        const g = ov.gaussian_params.find(x => x.feature === f);
+        const xs = [], yp = [], yn = [];
+        const x0 = Math.min(g.placed_mean - 3.5*g.placed_std, g.not_placed_mean - 3.5*g.not_placed_std);
+        const x1 = Math.max(g.placed_mean + 3.5*g.placed_std, g.not_placed_mean + 3.5*g.not_placed_std);
+        for (let i=0; i<=180; i++) {
+          const x = x0 + (x1 - x0) * (i / 180);
+          xs.push(x);
+          yp.push((1/(g.placed_std*Math.sqrt(2*Math.PI))) * Math.exp(-0.5*((x-g.placed_mean)/g.placed_std)**2));
+          yn.push((1/(g.not_placed_std*Math.sqrt(2*Math.PI))) * Math.exp(-0.5*((x-g.not_placed_mean)/g.not_placed_std)**2));
+        }
+        Plotly.newPlot("chGaussian", [
+          { x: xs, y: yp, mode: "lines", fill: "tozeroy", name: "Placed", line: { color: "#16a34a", width: 2.5 } },
+          { x: xs, y: yn, mode: "lines", fill: "tozeroy", name: "Not Placed", line: { color: "#dc2626", width: 2.5 } },
+        ], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", title: `N(μ, σ²) — ${g.label}`, margin: { t: 40, b: 32, l: 42, r: 16 } }, { responsive: true });
+      };
+      document.getElementById("curveFeat").addEventListener("change", drawGaussian);
+      drawGaussian();
+    }
+
+    async function runTrain() {
+      try {
+        const res = await api("/api/train", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data_source: document.getElementById("trSrc").value,
+            test_size: parseInt(document.getElementById("trSplit").value) / 100,
+            selection_mode: document.getElementById("trMode").value,
+            top_k: 8,
+          }),
+        });
+        showToast("Model trained successfully!");
+        await loadOverview();
+        renderTrain();
+        document.getElementById("trResult").innerHTML = `<div class="notice">Trained on ${res.metrics.train_size} rows. Test Accuracy: <b>${(res.metrics.accuracy*100).toFixed(2)}%</b> | ROC-AUC: <b>${res.metrics.roc_auc.toFixed(3)}</b></div>`;
+      } catch (e) { showToast(e.message); }
+    }
+
+    function renderPerformance() {
+      const ov = appState.overview;
+      const m = ov.metrics;
+      const root = document.getElementById("pageRoot");
+      root.innerHTML = `
+        <div class="hero"><h1>Performance Analysis — Unseen Test Evaluation</h1><p>Adjust the decision threshold slider below to explore Precision vs. Recall trade-offs on the unseen test set.</p></div>
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="slider-head"><span>Interactive Classification Threshold P(Placed | X) &ge; Threshold</span><span id="thVal">0.50</span></div>
+          <input type="range" id="thSlider" min="0.15" max="0.85" step="0.05" value="0.50" />
+        </div>
+        <div class="grid grid-5" id="perfKpis"></div>
+        <div class="grid grid-2" style="margin-top:1rem;">
+          <div class="card"><div id="chCm" style="height:340px;"></div></div>
+          <div class="card"><div id="chRoc" style="height:340px;"></div></div>
+        </div>
+      `;
+
+      const updatePerf = async (th) => {
+        document.getElementById("thVal").textContent = th.toFixed(2);
+        const ev = await api("/api/threshold-eval", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ threshold: th }),
+        });
+        document.getElementById("perfKpis").innerHTML = `
+          <div class="card"><div class="kpi-label">Accuracy</div><div class="kpi-value">${(ev.accuracy*100).toFixed(2)}%</div></div>
+          <div class="card"><div class="kpi-label">Precision</div><div class="kpi-value">${(ev.precision*100).toFixed(2)}%</div></div>
+          <div class="card"><div class="kpi-label">Recall</div><div class="kpi-value">${(ev.recall*100).toFixed(2)}%</div></div>
+          <div class="card"><div class="kpi-label">F1-Score</div><div class="kpi-value">${(ev.f1_score*100).toFixed(2)}%</div></div>
+          <div class="card"><div class="kpi-label">ROC-AUC</div><div class="kpi-value">${m.roc_auc.toFixed(3)}</div></div>
+        `;
+        const z = ev.confusion_matrix;
+        Plotly.newPlot("chCm", [{
+          type: "heatmap", z: z, x: ["Not Placed", "Placed"], y: ["Not Placed", "Placed"],
+          text: [[`TN: ${z[0][0]}`, `FP: ${z[0][1]}`], [`FN: ${z[1][0]}`, `TP: ${z[1][1]}`]],
+          texttemplate: "%{text}", colorscale: "Blues"
+        }], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", title: "Confusion Matrix (Unseen Test Set)", yaxis: { autorange: "reversed" }, margin: { t: 44, b: 40, l: 80, r: 20 } }, { responsive: true });
+      };
+
+      Plotly.newPlot("chRoc", [
+        { x: m.roc_fpr, y: m.roc_tpr, mode: "lines", name: `GaussianNB (AUC=${m.roc_auc.toFixed(3)})`, line: { color: "#2563eb", width: 3 }, fill: "tozeroy" },
+        { x: [0, 1], y: [0, 1], mode: "lines", name: "Baseline", line: { dash: "dash", color: "#94a3b8" } }
+      ], { template: tpl(), paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", title: "ROC Curve", xaxis: { title: "FPR" }, yaxis: { title: "TPR" }, margin: { t: 44, b: 40, l: 50, r: 20 } }, { responsive: true });
+
+      document.getElementById("thSlider").addEventListener("input", (e) => updatePerf(parseFloat(e.target.value)));
+      updatePerf(0.50);
+    }
+
+    async function renderRecommendations() {
+      const root = document.getElementById("pageRoot");
+      const recRes = await api("/api/recommendations", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appState.predInput),
+      });
+      root.innerHTML = `
+        <div class="hero"><h1>Skill Recommendations &amp; Preparation Advisor</h1><p>Priority-ranked preparation guidance based on your active student profile (decoupled from Naive Bayes inference).</p></div>
+        <div class="notice">${recRes.disclaimer}</div>
+        <div class="grid grid-2">
+          <div>${recRes.recommendations.map(r => `
+            <div class="card" style="margin-bottom:0.75rem;">
+              <span class="badge ${r.priority.toLowerCase()}">${r.priority} Priority</span>
+              <strong style="margin-left:8px;">${r.area}</strong>
+              <div class="kpi-sub">Current: <b>${r.current}</b> &rarr; Target: <b>${r.target}</b></div>
+              <p style="margin:0.45rem 0 0;font-size:0.86rem;">${r.action}</p>
+            </div>`).join("")}
+          </div>
+          <div class="card">
+            <h3>Interactive Preparation Checklist</h3>
+            <div id="chkPct" class="kpi-sub" style="margin-bottom:0.7rem;"></div>
+            ${recRes.checklist.map((item, idx) => `
+              <label style="display:flex;gap:0.6rem;align-items:flex-start;margin-bottom:0.6rem;font-size:0.87rem;cursor:pointer;">
+                <input type="checkbox" ${appState.checklistState[idx] ? "checked" : ""} onchange="toggleChk(${idx}, this.checked)" />
+                <span>${item}</span>
+              </label>`).join("")}
+          </div>
+        </div>
+      `;
+      updateChkText();
+    }
+
+    function toggleChk(idx, val) {
+      appState.checklistState[idx] = val;
+      updateChkText();
+    }
+    function updateChkText() {
+      const done = appState.checklistState.filter(Boolean).length;
+      const el = document.getElementById("chkPct");
+      if (el) el.innerHTML = `Completed: <b>${done}/${appState.checklistState.length}</b> (${Math.round(done/appState.checklistState.length*100)}%)`;
+    }
+
+    async function renderHistory() {
+      const root = document.getElementById("pageRoot");
+      root.innerHTML = `
+        <div class="hero"><h1>Prediction History — Audit Log</h1><p>Search, filter, export CSV, or download individual Markdown prediction reports.</p></div>
+        <div class="card">
+          <div class="grid grid-3" style="margin-bottom:0.8rem;">
+            <input class="input" id="hSearch" placeholder="Search Prediction ID, Student ID, or Name..." oninput="loadHistory()" />
+            <select id="hStatus" onchange="loadHistory()"><option>All</option><option>Likely Placed</option><option>Likely Not Placed</option></select>
+            <button class="btn" id="hExport">Export History CSV</button>
+          </div>
+          <div class="table-wrap" id="hTable">Loading...</div>
+        </div>
+      `;
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const q = encodeURIComponent(document.getElementById("hSearch")?.value || "");
+      const st = encodeURIComponent(document.getElementById("hStatus")?.value || "All");
+      const res = await api(`/api/history?search=${q}&status=${st}`);
+      document.getElementById("hExport").onclick = () => downloadText("prediction_history.csv", res.csv || "");
+      if (!res.records.length) {
+        document.getElementById("hTable").innerHTML = `<div class="notice">No prediction history records yet. Go to Placement Prediction and click "Predict &amp; Save to History".</div>`;
+        return;
+      }
+      document.getElementById("hTable").innerHTML = `<table>
+        <thead><tr><th>Prediction ID</th><th>Student ID</th><th>Name</th><th>Outcome</th><th>Placed %</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>${res.records.map(r => `<tr>
+          <td><code>${r.prediction_id}</code></td><td>${r.student_id}</td><td>${r.student_name}</td>
+          <td><b>${r.predicted_status}</b></td><td>${(r.placed_probability*100).toFixed(2)}%</td><td>${r.created_at}</td>
+          <td style="display:flex;gap:0.4rem;">
+            <a class="btn" style="padding:0.2rem 0.55rem;text-decoration:none;" href="/api/history/${r.prediction_id}/report">Report .md</a>
+            <button class="btn btn-danger" style="padding:0.2rem 0.55rem;" onclick="delHist('${r.prediction_id}')">Delete</button>
+          </td>
+        </tr>`).join("")}</tbody></table>`;
+    }
+
+    async function delHist(pid) {
+      await api(`/api/history/${encodeURIComponent(pid)}`, { method: "DELETE" });
+      showToast(`Deleted ${pid}`);
+      loadHistory();
+      loadOverview();
+    }
+
+    function renderAbout() {
+      document.getElementById("pageRoot").innerHTML = `
+        <div class="hero"><h1>About Project — UBA5312 Probabilistic Methods &amp; Linear Algebra</h1><p>Predicting Student Placement Success Using a Naive Bayes Classifier | SIMATS Engineering</p></div>
+        <div class="grid grid-2" style="margin-bottom:1rem;">
+          <div class="card">
+            <h3>Academic Details</h3>
+            <p><b>Title:</b> Predicting Student Placement Success Using a Naive Bayes Classifier<br>
+            <b>Course:</b> UBA5312 – Probabilistic Methods and Linear Algebra<br>
+            <b>Institution:</b> SIMATS Engineering<br>
+            <b>Guided by:</b> Dr. N. Balamurugan<br>
+            <b>Presented by:</b> B. Sai Manoj Kumar (192411251)</p>
+          </div>
+          <div class="card">
+            <h3>System Architecture</h3>
+            <div class="arch-item"><b>1. Student Data Input</b> &rarr; Academic, Skill, and Experience attributes</div>
+            <div class="arch-item"><b>2. Data Validation &amp; Preprocessing</b> &rarr; Cleaning, duplicate removal, stratified split</div>
+            <div class="arch-item"><b>3. Feature Selection &amp; Naive Bayes</b> &rarr; ANOVA F-test + GaussianNB P(C|x)</div>
+            <div class="arch-item"><b>4. Prediction, Analysis &amp; Recommendations</b> &rarr; Explainable probabilities, simulator &amp; advice</div>
+          </div>
+        </div>
+        <div class="warn-box"><b>Ethical Use &amp; Limitations:</b> Educational decision-support tool only. Excludes sensitive demographics and identifiers from ML prediction, and must never be used to automatically reject students.</div>
+      `;
+    }
+
+    function downloadText(filename, content) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+      a.download = filename;
+      a.click();
+    }
+
+    function renderCurrentPage() {
+      if (!appState.overview) return;
+      const map = {
+        overview: renderOverview, students: renderStudents, predict: renderPredict,
+        dataset: renderDataset, train: renderTrain, performance: renderPerformance,
+        recommendations: renderRecommendations, history: renderHistory, about: renderAbout,
+      };
+      map[appState.page]();
+    }
+
+    (async function init() {
+      renderNav();
+      await loadOverview();
+      renderCurrentPage();
+    })();
+  </script>
+</body>
+</html>

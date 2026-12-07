@@ -10,12 +10,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import seaborn as sns
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
@@ -97,17 +93,25 @@ def evaluate_model(
             metrics=metrics,
         )
 
-    _plot_confusion_matrix(cm, outputs_dir / "confusion_matrix.png")
-    _plot_roc_curve(y_test, y_prob, metrics["roc_auc"], outputs_dir / "roc_curve.png")
-    _plot_feature_importance(bundle["feature_ranking"], outputs_dir / "feature_importance.png")
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import seaborn as sns
+    except ImportError:
+        return metrics
+
+    _plot_confusion_matrix(cm, outputs_dir / "confusion_matrix.png", plt, sns)
+    _plot_roc_curve(y_test, y_prob, metrics["roc_auc"], outputs_dir / "roc_curve.png", plt)
+    _plot_feature_importance(bundle["feature_ranking"], outputs_dir / "feature_importance.png", plt)
 
     if cleaned_df is not None:
-        _plot_feature_distributions(cleaned_df, outputs_dir / "feature_distributions.png")
+        _plot_feature_distributions(cleaned_df, outputs_dir / "feature_distributions.png", plt, sns)
 
     return metrics
 
 
-def _plot_confusion_matrix(cm: np.ndarray, save_path: Path) -> None:
+def _plot_confusion_matrix(cm: np.ndarray, save_path: Path, plt: Any, sns: Any) -> None:
     fig, ax = plt.subplots(figsize=(6, 4.8))
     sns.heatmap(
         cm,
@@ -133,6 +137,7 @@ def _plot_roc_curve(
     y_prob: np.ndarray,
     auc_score: float,
     save_path: Path,
+    plt: Any,
 ) -> None:
     fpr, tpr, _ = roc_curve(y_test, y_prob)
     fig, ax = plt.subplots(figsize=(6, 4.8))
@@ -148,7 +153,7 @@ def _plot_roc_curve(
     plt.close(fig)
 
 
-def _plot_feature_importance(feature_ranking: pd.DataFrame, save_path: Path) -> None:
+def _plot_feature_importance(feature_ranking: pd.DataFrame, save_path: Path, plt: Any) -> None:
     df_plot = feature_ranking.sort_values("anova_f_score", ascending=True)
     fig, ax = plt.subplots(figsize=(7.8, 5.2))
     bars = ax.barh(df_plot["label"], df_plot["anova_f_score"], color="#0284c7")
@@ -171,7 +176,12 @@ def _plot_feature_importance(feature_ranking: pd.DataFrame, save_path: Path) -> 
     plt.close(fig)
 
 
-def _plot_feature_distributions(cleaned_df: pd.DataFrame, save_path: Path) -> None:
+def _plot_feature_distributions(
+    cleaned_df: pd.DataFrame,
+    save_path: Path,
+    plt: Any,
+    sns: Any,
+) -> None:
     candidates = [
         ("cgpa", "CGPA"),
         ("aptitude_score", "Aptitude Score"),
